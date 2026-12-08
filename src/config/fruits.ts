@@ -219,14 +219,13 @@ function createMulberry32(seed: number): () => number {
 
 /**
  * Seeded Tetris-style Bag Randomizer with progressive tier unlocking & strict no-adjacent-repeat.
+ * Capped strictly at Lv.4 (larger fruits Lv.5+ must be earned by merging).
  * - Stage 0 (start):           Lv.1 ~ Lv.3 (4x Lv.1, 3x Lv.2, 2x Lv.3)
  * - Stage 1 (unlocked Lv.4):   Lv.1 ~ Lv.4 (3x Lv.1, 3x Lv.2, 2x Lv.3, 2x Lv.4)
- * - Stage 2 (unlocked Lv.6):   Lv.1 ~ Lv.5 (3x Lv.1, 3x Lv.2, 2x Lv.3, 2x Lv.4, 1x Lv.5)
  */
 const PROGRESSIVE_BAGS: number[][] = [
   [0, 0, 0, 0, 1, 1, 1, 2, 2],
-  [0, 0, 0, 1, 1, 1, 2, 2, 3, 3],
-  [0, 0, 0, 1, 1, 1, 2, 2, 3, 3, 4]
+  [0, 0, 0, 1, 1, 1, 2, 2, 3, 3]
 ];
 
 export class FruitBagRandomizer {
@@ -243,13 +242,12 @@ export class FruitBagRandomizer {
   }
 
   public syncMaxLevel(maxLevelReached: number): void {
-    const targetStage = maxLevelReached >= 5 ? 2 : maxLevelReached >= 3 ? 1 : 0;
+    const targetStage = maxLevelReached >= 3 ? 1 : 0;
     if (targetStage > this.unlockStage) {
-      const newlyUnlockedFruit = targetStage === 1 ? 3 : 4;
       this.unlockStage = targetStage;
-      // Inject one copy of the newly unlocked fruit near the front of the queue so unlock is felt right away
+      // Inject one copy of newly unlocked Lv.4 near the front of the queue so unlock is felt right away
       const insertPos = Math.min(this.queue.length, Math.floor(this.rng() * 2));
-      this.queue.splice(insertPos, 0, newlyUnlockedFruit);
+      this.queue.splice(insertPos, 0, 3);
     }
   }
 
