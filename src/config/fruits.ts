@@ -20,10 +20,10 @@ export const WORLD_HEIGHT = 560;
 
 // Bowl geometry in logical coordinates centered at (0, 0)
 // x in [-300, 300], y in [-280, 280]
-export const BOWL_HALF_WIDTH = 292;
-export const BOWL_ARC_CENTER_Y = 16;
-export const BOWL_ARC_RX = BOWL_HALF_WIDTH; // 292
-export const BOWL_ARC_RY = 286; // Bottom at y = 16 - 286 = -270
+export const BOWL_HALF_WIDTH = 298;
+export const BOWL_ARC_CENTER_Y = 0;
+export const BOWL_ARC_RX = BOWL_HALF_WIDTH; // 298
+export const BOWL_ARC_RY = 272; // Bottom at y = 0 - 272 = -272
 export const WARNING_LINE_Y = 148; // Dashed horizontal overflow line
 export const DROP_COOLDOWN_SECONDS = 0.45;
 export const OVERFLOW_GRACE_SECONDS = 1.1; // New fruit grace after first collision

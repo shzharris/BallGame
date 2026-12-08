@@ -47,6 +47,8 @@ class BowlFruitGame {
   private isPointerDown = false;
   private lastFrameTime = performance.now();
   private elapsedTime = 0;
+  private comboCount = 0;
+  private lastMergeTime = -10;
 
   constructor() {
     this.bestScore = Number(localStorage.getItem(BEST_SCORE_STORAGE_KEY) || '0') || 0;
@@ -89,6 +91,7 @@ class BowlFruitGame {
     };
 
     canvas.addEventListener('pointerdown', (e) => {
+      this.sfx.unlock();
       if (this.isGameOver || this.waitingForFinalSettle) return;
       this.isPointerDown = true;
       canvas.setPointerCapture(e.pointerId);
@@ -142,6 +145,8 @@ class BowlFruitGame {
     this.isGameOver = false;
     this.waitingForFinalSettle = false;
     this.finalSettleElapsed = 0;
+    this.comboCount = 0;
+    this.lastMergeTime = -10;
 
     const todayKey = getTodaySeedKey();
     if (this.seedMode === 'daily') {
@@ -258,7 +263,14 @@ class BowlFruitGame {
           const burstRadius = m.newLevel >= 0 ? FRUITS[m.newLevel].radius : 90;
           this.scene2d.spawnMergeBurst(m.x, m.y, m.color, burstRadius);
           this.hud.spawnScorePopup(m.x, m.y, m.points, m.color);
-          this.sfx.playMerge(m.newLevel >= 0 ? m.newLevel : FRUITS.length - 1);
+
+          if (this.elapsedTime - this.lastMergeTime <= 0.95) {
+            this.comboCount += 1;
+          } else {
+            this.comboCount = 1;
+          }
+          this.lastMergeTime = this.elapsedTime;
+          this.sfx.playMerge(m.newLevel >= 0 ? m.newLevel : FRUITS.length - 1, this.comboCount);
         }
 
         if (this.score > this.bestScore) {

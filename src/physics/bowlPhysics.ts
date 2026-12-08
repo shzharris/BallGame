@@ -46,15 +46,15 @@ export interface StepResult {
   overflowed: boolean;
 }
 
-const GRAVITY = -1480; // px/s^2 downward (+y is up)
+const GRAVITY = -1680; // px/s^2 downward (+y is up)
 const SUBSTEPS = 8;
-const RESTITUTION = 0.16;
-const FRICTION_WALL = 0.42;
-const FRICTION_FRUIT = 0.34;
-const LINEAR_DAMPING = 0.9992;
-const ANGULAR_DAMPING = 0.996;
-const POS_CORRECTION_SLOP = 0.15;
-const POS_CORRECTION_PERCENT = 0.78;
+const RESTITUTION = 0.26;
+const FRICTION_WALL = 0.24;
+const FRICTION_FRUIT = 0.2;
+const LINEAR_DAMPING = 0.9996;
+const ANGULAR_DAMPING = 0.9994;
+const POS_CORRECTION_SLOP = 0.12;
+const POS_CORRECTION_PERCENT = 0.8;
 
 export class BowlPhysics {
   public bodies: FruitBody[] = [];
@@ -328,7 +328,7 @@ export class BowlPhysics {
       return 0;
     }
 
-    const e = Math.abs(velAlongNormal) < 45 ? 0 : RESTITUTION;
+    const e = Math.abs(velAlongNormal) < 35 ? 0 : RESTITUTION;
     const jn = (-(1 + e) * velAlongNormal) / totalInvMass;
 
     const ix = jn * nx;
@@ -456,7 +456,7 @@ export class BowlPhysics {
       return 0;
     }
 
-    const e = Math.abs(vn) < 55 ? 0 : RESTITUTION;
+    const e = Math.abs(vn) < 38 ? 0 : RESTITUTION;
     const jn = (-(1 + e) * vn) / b.invMass;
 
     b.vx += jn * nx * b.invMass;
