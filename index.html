@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Bowl Fruit Merge — 碗中合成大水果</title>
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <header class="top-bar">
+        <button id="btn-restart" class="pill-btn" type="button" aria-label="Restart game">
+          <svg class="icon-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+          <span>Restart</span>
+        </button>
+
+        <div class="score-card">
+          <div class="score-label">SCORE</div>
+          <div class="score-value-row">
+            <span id="score-current" class="score-current">0</span>
+            <span id="score-target" class="score-target">/ 200</span>
+          </div>
+        </div>
+
+        <button id="btn-help" class="pill-btn" type="button">Help</button>
+      </header>
+
+      <div class="progress-track" aria-label="Score progress">
+        <div id="progress-fill" class="progress-fill" style="width: 0%"></div>
+      </div>
+
+      <div class="status-row">
+        <div class="status-left">
+          <span id="drops-label" class="muted-label">Drops left</span>
+          <strong id="drops-count" class="drops-count">50</strong>
+          <button id="btn-mode" class="mode-chip" type="button" title="切换无尽模式 / 50步挑战模式">
+            Challenge
+          </button>
+        </div>
+
+        <div class="status-right">
+          <button id="btn-sound" class="sound-chip" type="button" aria-label="Toggle sound" title="开关音效">
+            🔊
+          </button>
+          <span class="muted-label">Next</span>
+          <div class="next-preview">
+            <img id="next-fruit-img" alt="Next fruit" />
+          </div>
+        </div>
+      </div>
+
+      <main class="board-wrapper">
+        <div id="board-frame" class="board-frame">
+          <div id="canvas-mount" class="canvas-mount"></div>
+          <div id="fx-overlay" class="fx-overlay"></div>
+        </div>
+      </main>
+
+      <div id="results-bar" class="results-bar hidden">
+        <button id="btn-view-results" class="pill-btn results-pill" type="button">
+          View results
+        </button>
+      </div>
+
+      <footer class="evolution-bar" aria-label="Fruit evolution chain">
+        <div id="evolution-list" class="evolution-list"></div>
+      </footer>
+    </div>
+
+    <!-- Help Modal -->
+    <div id="modal-help" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="help-title">玩法说明</h2>
+          <button id="btn-close-help" class="modal-close" type="button" aria-label="Close">✕</button>
+        </div>
+        <div class="modal-body">
+          <ul>
+            <li><strong>移动与投放</strong>：在碗口上方左右滑动/移动鼠标，对准红色虚线落点，点击或松手投放水果。</li>
+            <li><strong>碰撞合成</strong>：两个<strong>相同水果</strong>接触后会自动合成为更大一级的水果并加分，可触发连续合成。</li>
+            <li><strong>弧形碗底</strong>：碗底为椭圆形光滑弧面，水果会在重力与摩擦力作用下滚动、歪斜与挤压。</li>
+            <li><strong>警戒虚线</strong>：堆积的水果稳定后若持续超出顶部白色虚线，游戏立即结束。</li>
+            <li><strong>模式切换</strong>：点击 <code>Challenge / Endless</code> 可在 <strong>50步200分挑战模式</strong> 与 <strong>无尽高分模式</strong> 之间随时切换。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Results Modal -->
+    <div id="modal-results" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="results-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="results-title">本局结算</h2>
+          <button id="btn-close-results" class="modal-close" type="button" aria-label="Close">✕</button>
+        </div>
+        <div class="modal-body results-body">
+          <p id="results-subtitle" class="results-subtitle">有水果超出了顶部水平警戒线</p>
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span class="stat-label">本局得分</span>
+              <strong id="stat-score" class="stat-value">0</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">历史最高</span>
+              <strong id="stat-best" class="stat-value">0</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">已投放次数</span>
+              <strong id="stat-drops" class="stat-value">0</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">最高合成</span>
+              <div class="stat-fruit">
+                <img id="stat-max-fruit-img" alt="" />
+                <span id="stat-max-fruit-name">-</span>
+              </div>
+            </div>
+          </div>
+          <button id="btn-play-again" class="primary-btn" type="button">再来一局</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
