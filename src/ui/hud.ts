@@ -1,10 +1,12 @@
-import { CHALLENGE_TARGET_SCORE, FRUITS, WORLD_HEIGHT, WORLD_WIDTH } from '../config/fruits';
+import { CHALLENGE_TARGET_SCORE, FRUITS, RankInfo, WORLD_HEIGHT, WORLD_WIDTH } from '../config/fruits';
 
 export type GameMode = 'challenge' | 'endless';
+export type SeedMode = 'daily' | 'random';
 
 export interface HudCallbacks {
   onRestart: () => void;
   onToggleMode: () => void;
+  onToggleSeedMode: () => void;
   onToggleSound: () => boolean;
 }
 
@@ -15,6 +17,7 @@ export class GameHUD {
   private dropsLabelEl: HTMLElement;
   private dropsCountEl: HTMLElement;
   private modeBtn: HTMLButtonElement;
+  private seedBtn: HTMLButtonElement;
   private soundBtn: HTMLButtonElement;
   private nextImg: HTMLImageElement;
   private fxOverlay: HTMLElement;
@@ -25,6 +28,10 @@ export class GameHUD {
   private resultsModal: HTMLElement;
   private resultsTitleEl: HTMLElement;
   private resultsSubtitleEl: HTMLElement;
+  private rankBannerEl: HTMLElement;
+  private rankGradeEl: HTMLElement;
+  private rankLabelEl: HTMLElement;
+  private rankBestDropsEl: HTMLElement;
   private statScoreEl: HTMLElement;
   private statBestEl: HTMLElement;
   private statDropsEl: HTMLElement;
@@ -42,6 +49,7 @@ export class GameHUD {
     this.dropsLabelEl = document.getElementById('drops-label')!;
     this.dropsCountEl = document.getElementById('drops-count')!;
     this.modeBtn = document.getElementById('btn-mode') as HTMLButtonElement;
+    this.seedBtn = document.getElementById('btn-seed') as HTMLButtonElement;
     this.soundBtn = document.getElementById('btn-sound') as HTMLButtonElement;
     this.nextImg = document.getElementById('next-fruit-img') as HTMLImageElement;
     this.fxOverlay = document.getElementById('fx-overlay')!;
@@ -51,6 +59,10 @@ export class GameHUD {
     this.resultsModal = document.getElementById('modal-results')!;
     this.resultsTitleEl = document.getElementById('results-title')!;
     this.resultsSubtitleEl = document.getElementById('results-subtitle')!;
+    this.rankBannerEl = document.getElementById('results-rank-banner')!;
+    this.rankGradeEl = document.getElementById('rank-grade')!;
+    this.rankLabelEl = document.getElementById('rank-label')!;
+    this.rankBestDropsEl = document.getElementById('rank-best-drops')!;
     this.statScoreEl = document.getElementById('stat-score')!;
     this.statBestEl = document.getElementById('stat-best')!;
     this.statDropsEl = document.getElementById('stat-drops')!;
@@ -61,6 +73,7 @@ export class GameHUD {
 
     document.getElementById('btn-restart')!.addEventListener('click', callbacks.onRestart);
     this.modeBtn.addEventListener('click', callbacks.onToggleMode);
+    this.seedBtn.addEventListener('click', callbacks.onToggleSeedMode);
     this.soundBtn.addEventListener('click', () => {
       const enabled = callbacks.onToggleSound();
       this.soundBtn.textContent = enabled ? '🔊' : '🔇';
@@ -138,6 +151,15 @@ export class GameHUD {
     }
   }
 
+  public updateSeedMode(seedMode: SeedMode, todayKey: string): void {
+    const isDaily = seedMode === 'daily';
+    this.seedBtn.textContent = isDaily ? 'Daily' : 'Random';
+    this.seedBtn.classList.toggle('active-daily', isDaily);
+    this.seedBtn.title = isDaily
+      ? `每日固定序列 (${todayKey})，点击切换随机`
+      : '每局全新随机序列，点击切换每日固定';
+  }
+
   public updateNextFruit(level: number): void {
     this.nextImg.src = this.iconUrls[level];
     this.nextImg.alt = FRUITS[level].name;
@@ -177,12 +199,26 @@ export class GameHUD {
     bestScore: number;
     dropsUsed: number;
     maxLevelReached: number;
+    rank?: RankInfo | null;
+    bestClearDrops?: number | null;
   }): void {
     this.resultsTitleEl.textContent = params.victory ? '🎉 挑战成功！' : '游戏结束';
     this.resultsSubtitleEl.textContent = params.reasonText;
     this.statScoreEl.textContent = String(params.score);
     this.statBestEl.textContent = String(params.bestScore);
     this.statDropsEl.textContent = String(params.dropsUsed);
+
+    if (params.victory && params.rank) {
+      this.rankBannerEl.classList.remove('hidden');
+      this.rankGradeEl.textContent = params.rank.grade;
+      this.rankGradeEl.style.color = params.rank.color;
+      this.rankLabelEl.textContent = `${params.rank.label} · ${params.dropsUsed} 步通关`;
+      this.rankBestDropsEl.textContent = params.bestClearDrops
+        ? `历史最少通关步数：${params.bestClearDrops} 步`
+        : `首次通关纪录：${params.dropsUsed} 步`;
+    } else {
+      this.rankBannerEl.classList.add('hidden');
+    }
 
     const spec = FRUITS[params.maxLevelReached] ?? FRUITS[0];
     this.statMaxFruitImg.src = this.iconUrls[spec.level];

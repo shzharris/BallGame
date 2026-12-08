@@ -4,26 +4,33 @@ import {
   CHALLENGE_TARGET_SCORE,
   DROP_COOLDOWN_SECONDS,
   FRUITS,
+  FruitBagRandomizer,
   WARNING_LINE_Y,
-  rollRandomSpawnLevel
+  getChallengeRank,
+  getTodaySeedKey,
+  hashStringToSeed
 } from './config/fruits';
 import { SoundEffects } from './audio/sfx';
 import { BowlPhysics } from './physics/bowlPhysics';
 import { GameScene2D } from './render/scene2d';
 import { createFruitAssets } from './textures/fruitTexture';
-import { GameHUD, GameMode } from './ui/hud';
+import { GameHUD, GameMode, SeedMode } from './ui/hud';
 
 const BEST_SCORE_STORAGE_KEY = 'bowl_fruit_merge_best_v1';
+const BEST_DROPS_STORAGE_KEY = 'bowl_fruit_merge_best_drops_v1';
 
 class BowlFruitGame {
   private physics = new BowlPhysics();
   private sfx = new SoundEffects();
+  private bag = new FruitBagRandomizer();
   private scene2d: GameScene2D;
   private hud: GameHUD;
 
   private mode: GameMode = 'challenge';
+  private seedMode: SeedMode = 'daily';
   private score = 0;
   private bestScore = 0;
+  private bestClearDrops: number | null = null;
   private dropsUsed = 0;
   private dropsLeft = CHALLENGE_MAX_DROPS;
   private maxLevelReached = 0;
@@ -43,6 +50,8 @@ class BowlFruitGame {
 
   constructor() {
     this.bestScore = Number(localStorage.getItem(BEST_SCORE_STORAGE_KEY) || '0') || 0;
+    const savedBestDrops = Number(localStorage.getItem(BEST_DROPS_STORAGE_KEY) || '0');
+    this.bestClearDrops = savedBestDrops > 0 ? savedBestDrops : null;
 
     const assets = createFruitAssets();
     const mount = document.getElementById('canvas-mount')!;
@@ -52,6 +61,10 @@ class BowlFruitGame {
       onRestart: () => this.restart(),
       onToggleMode: () => {
         this.mode = this.mode === 'challenge' ? 'endless' : 'challenge';
+        this.restart();
+      },
+      onToggleSeedMode: () => {
+        this.seedMode = this.seedMode === 'daily' ? 'random' : 'daily';
         this.restart();
       },
       onToggleSound: () => {
@@ -130,12 +143,19 @@ class BowlFruitGame {
     this.waitingForFinalSettle = false;
     this.finalSettleElapsed = 0;
 
-    this.currentLevel = rollRandomSpawnLevel();
-    this.nextLevel = rollRandomSpawnLevel();
+    const todayKey = getTodaySeedKey();
+    if (this.seedMode === 'daily') {
+      this.bag.reset(hashStringToSeed(`bowl-fruit-merge-${todayKey}`));
+    } else {
+      this.bag.reset();
+    }
+    this.currentLevel = this.bag.next();
+    this.nextLevel = this.bag.next();
     this.aimX = 0;
 
     this.hud.updateScore(this.score, this.mode, this.bestScore);
     this.hud.updateDrops(this.mode, this.dropsUsed, this.dropsLeft);
+    this.hud.updateSeedMode(this.seedMode, todayKey);
     this.hud.updateNextFruit(this.nextLevel);
     this.hud.updateEvolutionHighlight(this.maxLevelReached);
   }
@@ -170,7 +190,7 @@ class BowlFruitGame {
     }
 
     this.currentLevel = this.nextLevel;
-    this.nextLevel = rollRandomSpawnLevel();
+    this.nextLevel = this.bag.next();
     this.aimX = this.physics.clampAimX(this.aimX, this.currentLevel);
     this.hud.updateNextFruit(this.nextLevel);
     this.dropCooldown = DROP_COOLDOWN_SECONDS;
@@ -186,6 +206,15 @@ class BowlFruitGame {
       localStorage.setItem(BEST_SCORE_STORAGE_KEY, String(this.bestScore));
     }
 
+    let rank = null;
+    if (victory && this.mode === 'challenge') {
+      rank = getChallengeRank(this.dropsUsed);
+      if (this.bestClearDrops === null || this.dropsUsed < this.bestClearDrops) {
+        this.bestClearDrops = this.dropsUsed;
+        localStorage.setItem(BEST_DROPS_STORAGE_KEY, String(this.bestClearDrops));
+      }
+    }
+
     this.hud.updateScore(this.score, this.mode, this.bestScore);
     this.sfx.playGameOver(victory);
 
@@ -195,7 +224,9 @@ class BowlFruitGame {
       score: this.score,
       bestScore: this.bestScore,
       dropsUsed: this.dropsUsed,
-      maxLevelReached: this.maxLevelReached
+      maxLevelReached: this.maxLevelReached,
+      rank,
+      bestClearDrops: this.bestClearDrops
     });
   }
 
@@ -220,6 +251,7 @@ class BowlFruitGame {
           this.score += m.points;
           if (m.newLevel > this.maxLevelReached) {
             this.maxLevelReached = m.newLevel;
+            this.bag.syncMaxLevel(this.maxLevelReached);
             this.hud.updateEvolutionHighlight(this.maxLevelReached);
           }
 

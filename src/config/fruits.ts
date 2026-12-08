@@ -24,7 +24,7 @@ export const BOWL_HALF_WIDTH = 292;
 export const BOWL_ARC_CENTER_Y = 16;
 export const BOWL_ARC_RX = BOWL_HALF_WIDTH; // 292
 export const BOWL_ARC_RY = 286; // Bottom at y = 16 - 286 = -270
-export const WARNING_LINE_Y = 164; // Dashed horizontal overflow line
+export const WARNING_LINE_Y = 148; // Dashed horizontal overflow line
 export const DROP_COOLDOWN_SECONDS = 0.45;
 export const OVERFLOW_GRACE_SECONDS = 1.1; // New fruit grace after first collision
 export const OVERFLOW_LIMIT_SECONDS = 1.25; // Must stay above line this long to trigger Game Over
@@ -38,9 +38,9 @@ export const FRUITS: FruitSpec[] = [
     level: 0,
     id: 'cherry',
     name: '小红果',
-    radius: 20,
+    radius: 24,
     score: 0,
-    spawnWeight: 35,
+    spawnWeight: 3,
     colorLight: '#ff7b72',
     colorMain: '#ef4444',
     colorDark: '#b91c1c',
@@ -50,9 +50,9 @@ export const FRUITS: FruitSpec[] = [
     level: 1,
     id: 'strawberry',
     name: '草莓',
-    radius: 27,
+    radius: 32,
     score: 1,
-    spawnWeight: 30,
+    spawnWeight: 3,
     colorLight: '#fb7185',
     colorMain: '#e11d48',
     colorDark: '#9f1239',
@@ -64,9 +64,9 @@ export const FRUITS: FruitSpec[] = [
     level: 2,
     id: 'grape',
     name: '紫蓝莓',
-    radius: 36,
+    radius: 44,
     score: 3,
-    spawnWeight: 20,
+    spawnWeight: 2,
     colorLight: '#c084fc',
     colorMain: '#9333ea',
     colorDark: '#6b21a8',
@@ -76,9 +76,9 @@ export const FRUITS: FruitSpec[] = [
     level: 3,
     id: 'kiwi',
     name: '青果',
-    radius: 45,
+    radius: 56,
     score: 6,
-    spawnWeight: 15,
+    spawnWeight: 2,
     colorLight: '#bef264',
     colorMain: '#84cc16',
     colorDark: '#4d7c0f',
@@ -88,7 +88,7 @@ export const FRUITS: FruitSpec[] = [
     level: 4,
     id: 'orange',
     name: '橙子',
-    radius: 56,
+    radius: 70,
     score: 10,
     spawnWeight: 0,
     colorLight: '#fdba74',
@@ -100,7 +100,7 @@ export const FRUITS: FruitSpec[] = [
     level: 5,
     id: 'apple',
     name: '红苹果',
-    radius: 68,
+    radius: 88,
     score: 15,
     spawnWeight: 0,
     colorLight: '#f87171',
@@ -112,7 +112,7 @@ export const FRUITS: FruitSpec[] = [
     level: 6,
     id: 'pear',
     name: '金黄果',
-    radius: 80,
+    radius: 106,
     score: 21,
     spawnWeight: 0,
     colorLight: '#fde047',
@@ -124,7 +124,7 @@ export const FRUITS: FruitSpec[] = [
     level: 7,
     id: 'peach',
     name: '水蜜桃',
-    radius: 93,
+    radius: 122,
     score: 28,
     spawnWeight: 0,
     colorLight: '#fda4af',
@@ -137,7 +137,7 @@ export const FRUITS: FruitSpec[] = [
     level: 8,
     id: 'pineapple',
     name: '菠萝',
-    radius: 107,
+    radius: 138,
     score: 36,
     spawnWeight: 0,
     colorLight: '#fef08a',
@@ -150,7 +150,7 @@ export const FRUITS: FruitSpec[] = [
     level: 9,
     id: 'melon',
     name: '青蜜瓜',
-    radius: 122,
+    radius: 154,
     score: 45,
     spawnWeight: 0,
     colorLight: '#86efac',
@@ -163,7 +163,7 @@ export const FRUITS: FruitSpec[] = [
     level: 10,
     id: 'watermelon',
     name: '大西瓜',
-    radius: 138,
+    radius: 170,
     score: 55,
     spawnWeight: 0,
     colorLight: '#4ade80',
@@ -176,14 +176,108 @@ export const FRUITS: FruitSpec[] = [
 
 export const MAX_FRUIT_LEVEL = FRUITS.length - 1;
 
-const TOTAL_SPAWN_WEIGHT = FRUITS.reduce((sum, f) => sum + f.spawnWeight, 0);
+export interface RankInfo {
+  grade: 'S+' | 'S' | 'A' | 'B' | 'C';
+  label: string;
+  color: string;
+}
 
-export function rollRandomSpawnLevel(): number {
-  let r = Math.random() * TOTAL_SPAWN_WEIGHT;
-  for (const fruit of FRUITS) {
-    if (fruit.spawnWeight <= 0) continue;
-    r -= fruit.spawnWeight;
-    if (r <= 0) return fruit.level;
+export function getChallengeRank(dropsUsed: number): RankInfo {
+  if (dropsUsed <= 25) return { grade: 'S+', label: '神级布局', color: '#facc15' };
+  if (dropsUsed <= 32) return { grade: 'S', label: '合成大师', color: '#fb923c' };
+  if (dropsUsed <= 40) return { grade: 'A', label: '策略高手', color: '#2dd4bf' };
+  if (dropsUsed <= 46) return { grade: 'B', label: '稳健通关', color: '#60a5fa' };
+  return { grade: 'C', label: '压线过关', color: '#c084fc' };
+}
+
+export function getTodaySeedKey(): string {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function hashStringToSeed(str: string): number {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
   }
-  return 0;
+  return h >>> 0;
+}
+
+function createMulberry32(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Seeded Tetris-style Bag Randomizer with progressive tier unlocking & strict no-adjacent-repeat.
+ * - Stage 0 (start):           Lv.1 ~ Lv.3 (4x Lv.1, 3x Lv.2, 2x Lv.3)
+ * - Stage 1 (unlocked Lv.4):   Lv.1 ~ Lv.4 (3x Lv.1, 3x Lv.2, 2x Lv.3, 2x Lv.4)
+ * - Stage 2 (unlocked Lv.6):   Lv.1 ~ Lv.5 (3x Lv.1, 3x Lv.2, 2x Lv.3, 2x Lv.4, 1x Lv.5)
+ */
+const PROGRESSIVE_BAGS: number[][] = [
+  [0, 0, 0, 0, 1, 1, 1, 2, 2],
+  [0, 0, 0, 1, 1, 1, 2, 2, 3, 3],
+  [0, 0, 0, 1, 1, 1, 2, 2, 3, 3, 4]
+];
+
+export class FruitBagRandomizer {
+  private queue: number[] = [];
+  private lastLevel: number | null = null;
+  private unlockStage = 0;
+  private rng: () => number = Math.random;
+
+  public reset(seed?: number): void {
+    this.queue = [];
+    this.lastLevel = null;
+    this.unlockStage = 0;
+    this.rng = seed !== undefined ? createMulberry32(seed) : Math.random;
+  }
+
+  public syncMaxLevel(maxLevelReached: number): void {
+    const targetStage = maxLevelReached >= 5 ? 2 : maxLevelReached >= 3 ? 1 : 0;
+    if (targetStage > this.unlockStage) {
+      const newlyUnlockedFruit = targetStage === 1 ? 3 : 4;
+      this.unlockStage = targetStage;
+      // Inject one copy of the newly unlocked fruit near the front of the queue so unlock is felt right away
+      const insertPos = Math.min(this.queue.length, Math.floor(this.rng() * 2));
+      this.queue.splice(insertPos, 0, newlyUnlockedFruit);
+    }
+  }
+
+  private appendShuffledBag(): void {
+    const bag = [...PROGRESSIVE_BAGS[this.unlockStage]];
+    for (let i = bag.length - 1; i > 0; i--) {
+      const j = Math.floor(this.rng() * (i + 1));
+      const tmp = bag[i];
+      bag[i] = bag[j];
+      bag[j] = tmp;
+    }
+    this.queue.push(...bag);
+  }
+
+  public next(): number {
+    if (this.queue.length === 0) {
+      this.appendShuffledBag();
+    }
+
+    let pickIdx = this.queue.findIndex((lvl) => lvl !== this.lastLevel);
+    if (pickIdx === -1) {
+      this.appendShuffledBag();
+      pickIdx = this.queue.findIndex((lvl) => lvl !== this.lastLevel);
+      if (pickIdx === -1) pickIdx = 0;
+    }
+
+    const [picked] = this.queue.splice(pickIdx, 1);
+    this.lastLevel = picked;
+    return picked;
+  }
 }
